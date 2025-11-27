@@ -1,0 +1,111 @@
+User 👉 DNS 👉 Load Balancer (HAProxy) 👉 Server 1 / Server 2 👉 App Server 👉 App Code 👉 MySQL (Primary + Replica)
+
+------------------------------------------------------------
+1. Infrastructure Description
+------------------------------------------------------------
+
+A user enters www.foobar.com.  
+DNS resolves “www” to the load balancer public IP.
+
+The request first reaches the **Load Balancer (HAProxy)**.  
+HAProxy distributes incoming traffic between **two servers**, each having:
+- Nginx (web server)
+- Application server
+- Application code
+- MySQL database (Primary on Server 1, Replica on Server 2)
+
+------------------------------------------------------------
+2. Why each added component exists
+------------------------------------------------------------
+
+✔ **Load Balancer (HAProxy)**  
+Added to:
+- distribute traffic across multiple servers
+- increase availability 
+- reduce load on a single machine
+- avoid downtime if one server crashes
+
+✔ **Two servers**  
+Added to:
+- eliminate single point of failure
+- allow scaling by balancing load
+- support redundancy for both web and app layers
+
+✔ **Database replication (Primary–Replica)**  
+Added to:
+- improve reliability of stored data
+- allow reading from a replica if needed
+- prevent total database loss if the primary fails
+
+------------------------------------------------------------
+3. Load Balancer Configuration Details
+------------------------------------------------------------
+
+✔ **Distribution algorithm used**: *Round Robin*  
+How it works:
+- The load balancer sends each incoming connection to the next server in a circular order.
+- Example: User 1 → Server 1, User 2 → Server 2, User 3 → Server 1, etc.
+
+✔ **Active-Active or Active-Passive?**  
+This setup is **Active-Active**:
+- Both servers are active and receive traffic at the same time.
+- HAProxy alternates between Server 1 and Server 2.
+
+Difference:
+- **Active-Active**: all servers work simultaneously; load is shared.
+- **Active-Passive**: one server works, the other stays idle and only activates if the main one fails.
+
+------------------------------------------------------------
+4. How the Primary–Replica Database Cluster Works
+------------------------------------------------------------
+
+- The **Primary (Master)** database handles all **writes** (INSERT, UPDATE, DELETE).
+- The **Replica (Slave)** database receives copies of the Primary’s data using replication.
+- Replication is asynchronous: changes on the Primary are sent to the Replica shortly after.
+
+Difference for the application:
+- Application writes only go to the **Primary**.
+- Application reads can go to either Primary or Replica.
+
+------------------------------------------------------------
+5. Issues with this infrastructure
+------------------------------------------------------------
+
+❌ **SPOF still exist**  
+- The load balancer is a single point of failure.
+- The Primary database is a single point of failure (if it goes down, no writes).
+
+❌ **Security issues**  
+- No firewall → servers exposed to attacks  
+- No HTTPS → data is sent in plaintext
+
+❌ **No monitoring**  
+- No system to detect failures or performance problems  
+- No alerts if server or database goes down
+
+------------------------------------------------------------
+6. Final Diagram (ASCII)
+------------------------------------------------------------
+
+                    +----------------+
+User Browser ------>|      DNS       |
+                    +----------------+
+                             |
+                             v
+                    +----------------+
+                    |  Load Balancer |
+                    |    HAProxy     |
+                    +----------------+
+                         /       \
+                        /         \
+                       v           v
+
+          +----------------+     +----------------+
+          |   Server 1     |     |   Server 2     |
+          |  (Nginx, App)  |     |  (Nginx, App)  |
+          +----------------+     +----------------+
+                  |                        |
+                  v                        v
+          +----------------+     +----------------+
+          | MySQL Primary  |     | MySQL Replica  |
+          +----------------+     +----------------+

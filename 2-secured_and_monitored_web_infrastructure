@@ -1,0 +1,147 @@
+User 👉 DNS 👉 Load Balancer (HTTPS+SSL) 👉 Firewall 👉 Servers 👉 App + DB 👉 Monitoring Clients
+
+------------------------------------------------------------
+1. Infrastructure Description
+------------------------------------------------------------
+
+The user enters https://www.foobar.com.  
+DNS resolves "www" to the load balancer public IP.
+
+The request reaches the **Load Balancer** where HTTPS is terminated using an SSL certificate.  
+The load balancer forwards traffic through firewalls to two application servers.  
+A MySQL Primary–Replica setup stores the application data.  
+Each server also runs a monitoring agent that sends logs and metrics to a monitoring service.
+
+------------------------------------------------------------
+2. Added Components and Why They Are Added
+------------------------------------------------------------
+
+✔ **Firewalls (3 total)**  
+- Firewall 1: Protects the load balancer (allows only ports 80/443)  
+- Firewall 2: Protects the application servers (allows only from the load balancer)  
+- Firewall 3: Protects the database servers (allows only internal traffic from app servers)
+
+Why added:
+- To control incoming and outgoing traffic  
+- To block unauthorized access  
+- To reduce attack surface
+
+✔ **SSL Certificate (HTTPS)**  
+Why added:
+- Encrypts traffic between user and load balancer  
+- Protects user data (passwords, forms, cookies)  
+- Prevents eavesdropping and MITM attacks
+
+✔ **Monitoring Clients (3)**  
+Why added:
+- To track server performance and health  
+- To detect failures early  
+- To monitor logs, CPU, memory, network, database activity, etc.
+
+------------------------------------------------------------
+3. What Firewalls Are For
+------------------------------------------------------------
+
+Firewalls filter traffic based on rules.  
+They block unwanted connections and only allow approved traffic.  
+This protects each layer of the infrastructure.
+
+------------------------------------------------------------
+4. Why Traffic Is Served Over HTTPS
+------------------------------------------------------------
+
+- HTTPS encrypts data  
+- Protects user privacy  
+- Prevents password/cookie theft  
+- Ensures authenticity of the website  
+- Required for modern web security standards
+
+------------------------------------------------------------
+5. What Monitoring Is Used For
+------------------------------------------------------------
+
+Monitoring helps:
+- Detect system failures  
+- Track performance (CPU, RAM, disk, network)  
+- Detect traffic spikes  
+- Identify attacks or unusual activity  
+- Generate alerts for engineers
+
+------------------------------------------------------------
+6. How Monitoring Collects Data
+------------------------------------------------------------
+
+Each server runs a **monitoring agent** (ex: SumoLogic collector).  
+It collects:
+- Logs  
+- Metrics  
+- System events  
+- Network statistics  
+
+It sends this data to a centralized dashboard for visualization and alerts.
+
+------------------------------------------------------------
+7. How to Monitor Web Server QPS (Queries Per Second)
+------------------------------------------------------------
+
+To monitor QPS:
+- Enable access logs in Nginx  
+- Monitoring agent reads and counts requests per second  
+- Send logs to monitoring system  
+- Dashboard displays real-time QPS graphs and alert thresholds
+
+------------------------------------------------------------
+8. Issues With This Infrastructure
+------------------------------------------------------------
+
+❌ **SSL termination at the load balancer is an issue**  
+- Traffic from the load balancer → servers is unencrypted  
+- If internal network is compromised, attackers can read data  
+- Better solution: re-encrypt traffic (HTTPS between LB and backend servers)
+
+❌ **Only one MySQL server accepts writes**  
+- Primary database is a single point of failure  
+- If it goes down, the entire site cannot write data  
+- No automatic failover
+
+❌ **All servers have all components**  
+- Increases attack surface  
+- Hard to scale the database independently  
+- Not following the recommended separation of concerns  
+  (web layer, app layer, and database layer)
+
+------------------------------------------------------------
+9. Final Diagram (ASCII)
+------------------------------------------------------------
+
+                       +----------------+
+User Browser --------->|      DNS       |
+                       +----------------+
+                               |
+                               v
+                       +----------------+
+                       | Load Balancer  |
+                       |  HTTPS + SSL   |
+                       +----------------+
+                               |
+                     (Firewall 1 - public)
+                               |
+                   +----------------------+
+                   |   Internal Network   |
+                   +----------------------+
+                      /                \
+                     /                  \
+          (Firewall 2)                (Firewall 2)
+                   v                     v
+         +----------------+     +----------------+
+         |   Server 1     |     |   Server 2     |
+         | Nginx + App    |     | Nginx + App    |
+         | Monitoring     |     | Monitoring     |
+         +----------------+     +----------------+
+                  |                     |
+       (Firewall 3)          (Firewall 3)
+                  v                     v
+         +----------------+     +----------------+
+         |  MySQL Primary |     | MySQL Replica  |
+         |  Monitoring    |     | Monitoring     |
+         +----------------+     +----------------+

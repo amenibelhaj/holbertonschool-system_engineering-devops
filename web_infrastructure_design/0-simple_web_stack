@@ -1,0 +1,83 @@
+User 👉 DNS 👉 Server 👉 Web Server (Nginx) 👉 Application Server 👉 Application Code 👉 MySQL Database
+
+------------------------------------------------------------
+1. Infrastructure Description
+------------------------------------------------------------
+
+A user opens a browser and enters: www.foobar.com  
+The browser sends a request to the DNS to know which IP address corresponds to www.foobar.com.
+
+- The DNS has a **www CNAME or A record** that points to the server public IP: **8.8.8.8**
+- The request goes to this server.
+
+The server contains:
+- **Nginx (Web Server)**: receives HTTP requests from the user, serves static files, and forwards dynamic requests to the application server.
+- **Application Server**: runs the backend logic (e.g. Python, Node.js, PHP, Ruby, etc.).
+- **Application Files**: the code base of the website.
+- **MySQL Database**: stores persistent data for the application.
+
+------------------------------------------------------------
+2. What each component is
+------------------------------------------------------------
+
+✔ **What is a server?**  
+A physical or virtual machine that provides resources and services (CPU, RAM, storage) to run applications and serve requests over the internet.
+
+✔ **Role of the domain name (foobar.com)**  
+It is a human-readable name that maps to an IP address so users don’t have to type numbers.
+
+✔ **Type of DNS record “www” is**  
+The "www" record is usually an **A record** (points directly to an IP) or a **CNAME** (alias pointing to another domain).  
+Here: **A record → 8.8.8.8**
+
+✔ **Role of the web server (Nginx)**  
+- Accepts HTTP/HTTPS requests  
+- Serves static content (HTML/CSS/JS)  
+- Passes dynamic requests to the application server  
+
+✔ **Role of the application server**  
+Executes the application code to generate dynamic content (API logic, authentication, routing, etc.).
+
+✔ **Role of the database (MySQL)**  
+Stores and retrieves persistent data (users, posts, transactions, etc.).
+
+✔ **Communication between user and server**  
+Uses the **HTTP/HTTPS** protocol over **TCP/IP**.
+
+------------------------------------------------------------
+3. Issues with this infrastructure
+------------------------------------------------------------
+
+❌ **Single Point of Failure (SPOF)**  
+If the server goes down, the whole website goes down.
+
+❌ **Downtime for maintenance**  
+Restarting Nginx, updating code, or updating MySQL makes the website unavailable.
+
+❌ **Cannot scale**  
+One server cannot handle high traffic. No load balancing. No redundancy.
+
+------------------------------------------------------------
+4. Final Diagram (ASCII)
+------------------------------------------------------------
+
+                 +----------------+
+User Browser --->|    DNS (A)     |---> 8.8.8.8
+                 +----------------+
+                           |
+                           v
+                 +----------------+
+                 |    Server      |
+                 |   (8.8.8.8)    |
+                 +----------------+
+                     |      |
+                     |      v
+                     |  +----------------+
+                     |  | Application    |
+                     |  |   Server       |
+                     |  +----------------+
+                     |           |
+                     v           v
+             +----------------+  +----------------+
+             |    Nginx       |  |   MySQL DB    |
+             +----------------+  +----------------+

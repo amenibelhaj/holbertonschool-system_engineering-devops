@@ -1,0 +1,114 @@
+------------------------------------------------------------
+3. Scale Up – Split Components + Add Load-Balancer Cluster
+------------------------------------------------------------
+
+In this design, the infrastructure is scaled up by separating the components into their own dedicated servers.  
+A second load balancer is added to avoid having a single point of failure at the load balancer level.
+
+------------------------------------------------------------
+1. Infrastructure Description
+------------------------------------------------------------
+
+We now have 1 load-balancer added to an existing load-balancer to form an HAProxy cluster.  
+Traffic goes to one of the load balancers, and if one fails, the other takes over.
+
+The components are split into three dedicated servers:
+- Web Server (Nginx)
+- Application Server
+- Database Server (MySQL)
+
+Separating them improves performance, scalability, and security.
+
+------------------------------------------------------------
+2. Why Each Additional Element Is Added
+------------------------------------------------------------
+
+✔ **Second Load Balancer (HAProxy Cluster)**  
+Reason:
+- Removes the load balancer as a single point of failure  
+- Increases availability  
+- If LB1 goes down, LB2 continues serving traffic  
+- Ensures continuous service  
+
+✔ **Dedicated Web Server (Nginx)**  
+Reason:
+- Efficiently handles HTTP / HTTPS traffic  
+- Serves static files (HTML, CSS, JS, images)  
+- Acts as a reverse proxy to the application server  
+- Offloads work from backend components  
+
+✔ **Dedicated Application Server**  
+Reason:
+- Runs the application logic  
+- Processes dynamic requests  
+- Communicates with the database  
+- Separating it makes scaling easier (horizontal scaling of only the app layer)  
+
+✔ **Dedicated Database Server (MySQL)**  
+Reason:
+- Stores persistent data  
+- Using its own machine provides better performance  
+- Avoids resource conflicts between application and database  
+
+------------------------------------------------------------
+3. Application Server vs Web Server (Difference)
+------------------------------------------------------------
+
+✔ **Web Server (Nginx)**  
+- Handles HTTP requests  
+- Serves static files  
+- Passes dynamic requests to the application server  
+- Very fast and optimized for network traffic  
+
+✔ **Application Server**  
+- Runs backend code  
+- Executes business logic  
+- Queries the database  
+- Generates responses for dynamic content  
+
+Summary:  
+**Web server = speaks to the browser**  
+**Application server = runs the application logic**
+
+------------------------------------------------------------
+4. Diagram (ASCII)
+------------------------------------------------------------
+
+                   +-----------------------+
+                   |        DNS            |
+                   +-----------------------+
+                            |
+                 +-------------------------+
+                 | Load Balancer #1 (LB1) |
+                 +-------------------------+
+                            |
+                 +-------------------------+
+                 | Load Balancer #2 (LB2) |
+                 +-------------------------+
+                            |
+                            v
+                      +-----------+
+                      |  Nginx    |
+                      | Web       |
+                      | Server    |
+                      +-----------+
+                            |
+                            v
+                   +-------------------+
+                   | Application Server|
+                   | (App Logic)       |
+                   +-------------------+
+                            |
+                            v
+                   +-------------------+
+                   |  MySQL Database   |
+                   +-------------------+
+
+------------------------------------------------------------
+5. Summary
+------------------------------------------------------------
+
+This scaled-up architecture:
+- Splits web, app, and database into different servers  
+- Adds a second load balancer for high availability  
+- Improves performance, reliability, and scalability  
